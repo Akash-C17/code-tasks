@@ -27,23 +27,23 @@ function outline(nodes: ModelNode<TaskRecord>[], indent = ""): string[] {
 }
 
 const tasks: TaskRecord[] = [
-  ...records("src/Web/Controls/WCard.cs", "// TODO {KWells} bind data\n// BUG {kwells}: fix form"),
-  ...records("src/Web/Controls/WHeader.cs", "// TODO {MBUDNEY} - Some additional"),
+  ...records("src/Web/Controls/Card.cs", "// TODO {OwnerB} bind data\n// BUG {ownerb}: fix form"),
+  ...records("src/Web/Controls/Header.cs", "// TODO {OWNERC} - Some additional"),
   ...records("src/Web/App.cs", "// TODO no owner"),
-  ...records("Program.cs", "// TODO @AnyaS tighten"),
-  ...records("db/init.sql", "// TODO(MSB): index")
+  ...records("Program.cs", "// TODO @OwnerA tighten"),
+  ...records("db/init.sql", "// TODO(OwnerD): index")
 ];
 
 describe("owners", function () {
   it("reads all three formats and removes separators", function () {
-    assert.deepStrictEqual(parseOwner("{MBUDNEY}: This", formats), { owner: "MBUDNEY", message: "This" });
-    assert.deepStrictEqual(parseOwner("(MSB) - this", formats), { owner: "MSB", message: "this" });
-    assert.deepStrictEqual(parseOwner("@AnyaS we", formats), { owner: "AnyaS", message: "we" });
-    assert.deepStrictEqual(parseOwner("{Kay Wells} x", formats), { owner: "Kay Wells", message: "x" });
+    assert.deepStrictEqual(parseOwner("{OWNERC}: This", formats), { owner: "OWNERC", message: "This" });
+    assert.deepStrictEqual(parseOwner("(OwnerD) - this", formats), { owner: "OwnerD", message: "this" });
+    assert.deepStrictEqual(parseOwner("@OwnerA we", formats), { owner: "OwnerA", message: "we" });
+    assert.deepStrictEqual(parseOwner("{Owner One} x", formats), { owner: "Owner One", message: "x" });
   });
 
   it("leaves ordinary text alone", function () {
-    for (const text of ["{0} is wrong", "(see the other file) x", "fix {KWells}", ""]) {
+    for (const text of ["{0} is wrong", "(see the other file) x", "fix {OwnerB}", ""]) {
       assert.deepStrictEqual(parseOwner(text, formats), { owner: "", message: text });
     }
   });
@@ -55,20 +55,20 @@ describe("owners", function () {
 
 describe("tree", function () {
   it("nests folders, joins single-child folders, and counts tasks", function () {
-    assert.deepStrictEqual(outline(buildTree(tasks, "folder", "EPG")), [
+    assert.deepStrictEqual(outline(buildTree(tasks, "folder", "MyApp")), [
       "db 1", "  init.sql 1", "    index",
       "src/Web 4",
       "  Controls 3",
-      "    WCard.cs 2", "      bind data", "      fix form",
-      "    WHeader.cs 1", "      Some additional",
+      "    Card.cs 2", "      bind data", "      fix form",
+      "    Header.cs 1", "      Some additional",
       "  App.cs 1", "    no owner",
-      "EPG 1", "  Program.cs 1", "    tighten"
+      "MyApp 1", "  Program.cs 1", "    tighten"
     ]);
   });
 
   it("groups owners without case and puts unassigned last", function () {
     const groups = buildTree(tasks, "owner").map(function (n) { return n.label + " " + n.count; });
-    assert.deepStrictEqual(groups, ["AnyaS 1", "KWells 2", "MBUDNEY 1", "MSB 1", "Unassigned 1"]);
+    assert.deepStrictEqual(groups, ["OwnerA 1", "OwnerB 2", "OWNERC 1", "OwnerD 1", "Unassigned 1"]);
   });
 
   it("gives every node a unique id", function () {
@@ -86,11 +86,11 @@ describe("tree", function () {
     for (const mode of ["folder", "file", "tag", "owner", "flat"] as const) {
       const tree = buildTree(tasks, mode);
       const parents = buildParentMap(tree);
-      const found = findTaskNode(tree, "src/Web/Controls/WCard.cs", 1);
+      const found = findTaskNode(tree, "src/Web/Controls/Card.cs", 1);
       assert.ok(found, mode);
       assert.strictEqual(found.task?.tag, "BUG");
       assert.strictEqual(parents.has(found.id), true, mode);
-      assert.strictEqual(findTaskNode(tree, "src/Web/Controls/WCard.cs", 99), undefined);
+      assert.strictEqual(findTaskNode(tree, "src/Web/Controls/Card.cs", 99), undefined);
     }
   });
 });
@@ -99,10 +99,10 @@ describe("filter", function () {
   it("combines facets, text, and my tasks", function () {
     const base = emptyFilter();
     assert.strictEqual(applyFilter(tasks, base, []).length, 6);
-    assert.strictEqual(applyFilter(tasks, { ...base, tags: ["TODO"], owners: ["kwells"] }, []).length, 1);
+    assert.strictEqual(applyFilter(tasks, { ...base, tags: ["TODO"], owners: ["ownerb"] }, []).length, 1);
     assert.strictEqual(applyFilter(tasks, { ...base, extensions: [".sql"] }, []).length, 1);
     assert.strictEqual(applyFilter(tasks, { ...base, owners: [""] }, []).length, 1);
-    assert.strictEqual(applyFilter(tasks, { ...base, mine: true }, ["KWELLS"]).length, 2);
+    assert.strictEqual(applyFilter(tasks, { ...base, mine: true }, ["OWNERB"]).length, 2);
     assert.strictEqual(applyFilter(tasks, { ...base, text: "CONTROLS" }, []).length, 3);
   });
 
@@ -115,8 +115,8 @@ describe("filter", function () {
   });
 
   it("describes the active filter", function () {
-    const filter = { ...emptyFilter(), tags: ["TODO"], owners: ["kwells"], extensions: [".cs"] };
-    assert.strictEqual(describeFilter(tasks, filter, 1), "TODO · KWells · .cs · 1 of 6");
+    const filter = { ...emptyFilter(), tags: ["TODO"], owners: ["ownerb"], extensions: [".cs"] };
+    assert.strictEqual(describeFilter(tasks, filter, 1), "TODO · OwnerB · .cs · 1 of 6");
   });
 
   it("reads extensions", function () {
@@ -130,7 +130,7 @@ describe("hidden", function () {
   }
 
   it("hides a file, a folder with its subfolders, and root files", function () {
-    assert.strictEqual(left([{ kind: "file", path: "src/Web/Controls/WCard.cs" }]).length, 4);
+    assert.strictEqual(left([{ kind: "file", path: "src/Web/Controls/Card.cs" }]).length, 4);
     assert.deepStrictEqual(left([{ kind: "folder", path: "src/Web" }]), ["Program.cs", "db/init.sql"]);
     assert.ok(!left([{ kind: "folder", path: "" }]).includes("Program.cs"));
     assert.strictEqual(left([{ kind: "folder", path: "" }]).length, 5);
